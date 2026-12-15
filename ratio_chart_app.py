@@ -199,35 +199,26 @@ if errors:
         st.caption("Upar NUMERATORS dict mein Yahoo symbol check/edit kar lijiye.")
 
 def render_chart(container, idx, name, fig, ratio):
-    container.plotly_chart(fig, use_container_width=True, key=f"chart_{idx}")
-
-    fname = f"{name}_by_{den_name}_{timeframe}"
-    for ch in [" ", "&", "/"]:
-        fname = fname.replace(ch, "_")
-
-    # CSV: ratio + RSI data
-    data = pd.DataFrame({"Ratio": ratio, f"RSI_{int(rsi_len)}": rsi_wilder(ratio, int(rsi_len))})
-    data.index.name = "Date"
-
-    b1, b2, b3 = container.columns(3)
-    b1.download_button(
-        "⬇️ Interactive HTML",
-        fig.to_html(include_plotlyjs="cdn"),
-        file_name=f"{fname}.html",
-        mime="text/html",
-        key=f"html_{idx}",
+    # Tick lagane par hi zoom / pan / hover / toolbar active honge.
+    # Tick na ho to chart static rahta hai: touch ya mouse se kuch nahi badlega.
+    interactive = container.checkbox(
+        "✅ Chart interaction on (zoom / pan / hover)", value=False, key=f"interact_{idx}"
     )
-    b2.download_button(
-        "⬇️ Data CSV",
-        data.to_csv().encode("utf-8"),
-        file_name=f"{fname}.csv",
-        mime="text/csv",
-        key=f"csv_{idx}",
-    )
+
+    if interactive:
+        config = {"staticPlot": False, "displayModeBar": True, "scrollZoom": True}
+    else:
+        config = {"staticPlot": True, "displayModeBar": False}
+
+    container.plotly_chart(fig, use_container_width=True, config=config, key=f"chart_{idx}")
+
     if enable_png:
+        fname = f"{name}_by_{den_name}_{timeframe}"
+        for ch in [" ", "&", "/"]:
+            fname = fname.replace(ch, "_")
         try:
             png = fig.to_image(format="png", width=1400, height=800, scale=2)
-            b3.download_button(
+            container.download_button(
                 "⬇️ PNG image",
                 png,
                 file_name=f"{fname}.png",
@@ -235,7 +226,7 @@ def render_chart(container, idx, name, fig, ratio):
                 key=f"png_{idx}",
             )
         except Exception:
-            b3.caption("PNG ke liye `pip install kaleido` karein")
+            container.caption("PNG ke liye `pip install kaleido` karein")
 
 
 for i in range(0, len(charts), cols_per_row):
